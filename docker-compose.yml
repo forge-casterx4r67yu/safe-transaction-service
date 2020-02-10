@@ -14,10 +14,17 @@ services:
       - nginx-shared:/nginx
     depends_on:
       - web
+
+  redis:
+    image: redis:5-alpine
+    ports:
+      - "6379:6379"
+
   db:
     image: postgres:10-alpine
     ports:
       - "5432:5432"
+
   web:
     build:
       context: .
@@ -27,18 +34,12 @@ services:
     depends_on:
       - db
       - redis
-      - ganache
     working_dir: /app
     ports:
-      - "27017"
+      - "8888:8888"
     volumes:
       - nginx-shared:/nginx
     command: docker/web/run_web.sh
-
-  redis:
-    image: redis:4-alpine
-    ports:
-      - "6379:6379"
 
   worker: &worker
     build:
@@ -49,15 +50,9 @@ services:
     depends_on:
       - db
       - redis
-      - ganache
     command: docker/web/celery/worker/run.sh
 
   scheduler:
     <<: *worker
     command: docker/web/celery/scheduler/run.sh
 
-  ganache:
-    image: trufflesuite/ganache-cli:v6.9.0
-    command: -d --defaultBalanceEther 10000 -a 10 --noVMErrorsOnRPCResponse --gasLimit 10000000 --host 0.0.0.0
-    ports:
-      - "8545:8545"
